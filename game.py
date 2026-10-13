@@ -6,6 +6,7 @@ import pygame
 
 WIDTH = 1920
 HEIGHT = 1080
+ENEMY_LOSE_LINE = HEIGHT - 120
 FPS = 60
 
 BACKGROUND = (7, 8, 28)
@@ -210,7 +211,8 @@ class SpaceInvadersGame:
         self.formation_direction = 1
         self.enemy_speed = 36
         self.enemy_fire_rate = 0.3
-        self.drift_timer = 0.0
+        self.bounce_descent_remaining = 0.0
+        self.descent_fraction = 0.0
         self.level_banner = 0.0
         self.reset_game()
         self.state = "welcome"
@@ -246,7 +248,8 @@ class SpaceInvadersGame:
                 self.enemies.append(
                     Enemy(start_x + column * spacing_x, start_y + row * spacing_y, kind)
                 )
-        self.drift_timer = 0.0
+        self.bounce_descent_remaining = 0.0
+        self.descent_fraction = 0.0
         self.level_banner = 2.0
 
     def start_game(self):
@@ -301,20 +304,30 @@ class SpaceInvadersGame:
             self.player.shot_cooldown = 0.24
 
         dx = self.formation_direction * self.enemy_speed * dt
-        for enemy in self.enemies:
-            enemy.rect.x += round(dx)
         if self.enemies and (
-            min(enemy.rect.left for enemy in self.enemies) < 42
-            or max(enemy.rect.right for enemy in self.enemies) > WIDTH - 42
+            (
+                self.formation_direction < 0
+                and min(enemy.rect.left for enemy in self.enemies) + dx < 42
+            )
+            or (
+                self.formation_direction > 0
+                and max(enemy.rect.right for enemy in self.enemies) + dx > WIDTH - 42
+            )
         ):
             self.formation_direction *= -1
+            self.bounce_descent_remaining += 26
+            dx = self.formation_direction * self.enemy_speed * dt
+        for enemy in self.enemies:
+            enemy.rect.x += round(dx)
+
+        descent = min(self.bounce_descent_remaining, 52 * dt)
+        self.bounce_descent_remaining -= descent
+        self.descent_fraction += descent + 4 * dt
+        descent_pixels = int(self.descent_fraction)
+        if descent_pixels:
             for enemy in self.enemies:
-                enemy.rect.y += 26
-        self.drift_timer += dt
-        if self.drift_timer >= 2.5:
-            self.drift_timer -= 2.5
-            for enemy in self.enemies:
-                enemy.rect.y += 10
+                enemy.rect.y += descent_pixels
+            self.descent_fraction -= descent_pixels
 
         if self.enemies and random.random() < self.enemy_fire_rate * dt:
             shooter = random.choice(self.enemies)
@@ -363,7 +376,9 @@ class SpaceInvadersGame:
             elif powerup.rect.top >= HEIGHT:
                 self.powerups.remove(powerup)
 
-        if self.enemies and max(enemy.rect.bottom for enemy in self.enemies) >= HEIGHT:
+        if self.enemies and max(
+            enemy.rect.bottom for enemy in self.enemies
+        ) >= ENEMY_LOSE_LINE:
             self.state = "game_over"
             return
         if not self.enemies:
@@ -407,6 +422,20 @@ class SpaceInvadersGame:
 
     def draw_playing(self):
         self.draw_hud()
+        pygame.draw.line(
+            self.canvas,
+            PINK,
+            (0, ENEMY_LOSE_LINE),
+            (WIDTH, ENEMY_LOSE_LINE),
+            3,
+        )
+        self.draw_text(
+            "ENEMY LIMIT",
+            self.small_font,
+            PINK,
+            (30, ENEMY_LOSE_LINE - 28),
+            center=False,
+        )
         for enemy in self.enemies:
             enemy.draw(self.canvas, self.frame)
         for bullet in self.player_bullets + self.enemy_bullets:
@@ -421,7 +450,7 @@ class SpaceInvadersGame:
         self.draw_text("SPACE  //  DEFEND THE OUTPOST", self.small_font, (112, 125, 171), (WIDTH // 2, HEIGHT - 24))
 
     def draw_game_over(self):
-        self.draw_text("SIGNAL LOST", self.title_font, PINK, (WIDTH // 2, 350))
+        self.draw_text("Game lost", self.title_font, PINK, (WIDTH // 2, 350))
         self.draw_text("FINAL SCORE  {:06d}".format(self.score), self.big_font, WHITE, (WIDTH // 2, 455))
         pygame.draw.rect(self.canvas, (20, 17, 54), (WIDTH // 2 - 340, 540, 680, 130), border_radius=12)
         pygame.draw.rect(self.canvas, (84, 61, 171), (WIDTH // 2 - 340, 540, 680, 130), 2, border_radius=12)
