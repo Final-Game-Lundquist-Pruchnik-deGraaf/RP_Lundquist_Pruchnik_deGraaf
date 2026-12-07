@@ -162,7 +162,7 @@ include_directories(
 catkin_install_python(PROGRAMS
   scripts/info_user_node.py
 #  result_node.py
-#  game_node.py
+  scripts/game_node.py
 #  control_node.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )

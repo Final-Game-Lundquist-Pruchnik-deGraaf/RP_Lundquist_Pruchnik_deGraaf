@@ -17,19 +17,22 @@ class UserInfoNode(object):
 
         self.__pub_UserInfo = rospy.Publisher('/user_information', GameUserMsg, queue_size = 10)
 
-        #only publish once, so no need to declare rate
+        # #only publish once, so no need to declare rate
+        # self.__rate = rospy.Rate(10)
 
     def main(self):
 
         userinfo_msg = GameUserMsg()
         userinfo_msg.full_name = input("Enter full name: ")
         userinfo_msg.user_name = input("Enter username: ")
-        userinfo_msg.age = input("Enter age: ")
+        userinfo_msg.age = int(input("Enter age: "))
         self.__pub_UserInfo.publish(userinfo_msg)
 
 
         rospy.loginfo("Published GameUserMsg message: Full_name: {}, username: {}, age: {}".format(userinfo_msg.full_name, userinfo_msg.user_name, userinfo_msg.age))
 
+        # while not rospy.is_shutdown():
+        #     self.__rate.sleep()
 
 if __name__ == '__main__':
         user_info = UserInfoNode()
