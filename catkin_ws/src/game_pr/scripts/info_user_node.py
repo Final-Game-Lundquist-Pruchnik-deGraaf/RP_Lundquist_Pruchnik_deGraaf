@@ -7,3 +7,31 @@
 #        string usernmae
 #        int64 age
 
+import rospy
+#from std_msgs.msg import String
+from game_msgs.msg import GameUserMsg
+
+class UserInfoNode(object):
+    def __init__(self):
+        rospy.init_node('info_user_node')
+
+        self.__pub_UserInfo = rospy.Publisher('/user_information', GameUserMsg, queue_size = 10)
+
+        #only publish once, so no need to declare rate
+
+    def main(self):
+
+        userinfo_msg = GameUserMsg()
+        userinfo_msg.full_name = input("Enter full name: ")
+        userinfo_msg.user_name = input("Enter username: ")
+        userinfo_msg.age = input("Enter age: ")
+        self.__pub_UserInfo.publish(userinfo_msg)
+
+
+        rospy.loginfo("Published GameUserMsg message: Full_name: {}, username: {}, age: {}".format(userinfo_msg.full_name, userinfo_msg.user_name, userinfo_msg.age))
+
+
+if __name__ == '__main__':
+        user_info = UserInfoNode()
+        user_info.main()
+    
