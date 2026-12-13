@@ -218,3 +218,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ROS build/install artifacts
+catkin_ws/build/
+catkin_ws/devel/
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
